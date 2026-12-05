@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bulk URL Shortener & Link Cloaker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+  <div class="bg-white p-8 rounded-xl shadow-md max-w-lg w-full">
+    <h1 class="text-2xl font-bold mb-6 text-gray-800 text-center">Bulk URL Shortener</h1>
+    
+    <form id="shorten-form" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Target URL (Main Link)*</label>
+        <input type="url" id="mainUrl" required placeholder="https://example.com/destination" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Image URL (Direct Link)*</label>
+        <input type="url" id="imageUrl" required placeholder="https://i.imgur.com/image.jpg" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Quantity (কয়টি শর্ট লিঙ্ক চান?)*</label>
+        <input type="number" id="count" min="1" max="50" value="5" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Meta Title (Optional)</label>
+        <input type="text" id="metaTitle" placeholder="Custom Preview Title" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Meta Description (Optional)</label>
+        <textarea id="metaDescription" placeholder="Custom Preview Description" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"></textarea>
+      </div>
+
+      <button type="submit" id="submit-btn" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition font-medium">Generate Links</button>
+    </form>
+
+    <div id="result" class="mt-6 hidden">
+      <div class="flex justify-between items-center mb-2">
+        <label class="text-sm font-medium text-gray-700">Generated Short Links:</label>
+        <button onclick="copyAllLinks()" class="bg-green-600 text-white px-3 py-1 rounded-md text-xs hover:bg-green-700">Copy All</button>
+      </div>
+      <textarea id="shortUrlsTextarea" rows="6" readonly class="block w-full bg-gray-50 border rounded-md p-2 text-sm font-mono"></textarea>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('shorten-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submit-btn');
+      btn.innerText = 'Generating...';
+      btn.disabled = true;
+
+      const payload = {
+        mainUrl: document.getElementById('mainUrl').value,
+        imageUrl: document.getElementById('imageUrl').value,
+        count: parseInt(document.getElementById('count').value) || 1,
+        metaTitle: document.getElementById('metaTitle').value,
+        metaDescription: document.getElementById('metaDescription').value
+      };
+
+      try {
+        const res = await fetch('/api/shorten', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.shortUrls && data.shortUrls.length > 0) {
+          document.getElementById('shortUrlsTextarea').value = data.shortUrls.join('\n');
+          document.getElementById('result').classList.remove('hidden');
+        } else {
+          alert('Error: ' + (data.error || 'Failed to generate links'));
+        }
+      } catch (err) {
+        alert('An unexpected error occurred.');
+      } finally {
+        btn.innerText = 'Generate Links';
+        btn.disabled = false;
+      }
+    });
+
+    function copyAllLinks() {
+      const textarea = document.getElementById('shortUrlsTextarea');
+      textarea.select();
+      navigator.clipboard.writeText(textarea.value);
+      alert('All links copied to clipboard!');
+    }
+  </script>
+</body>
+</html>
